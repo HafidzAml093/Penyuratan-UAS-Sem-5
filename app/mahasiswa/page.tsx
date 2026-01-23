@@ -78,14 +78,14 @@ export default function MahasiswaPage() {
             </div>
 
             {/* TEXT */}
-            <div>
+            <Link href="/mahasiswa/status">
               <h2 id="status-pengajuan" className="text-lg font-semibold">
                 Status Pengajuan
               </h2>
               <p className="text-sm opacity-90">
                 Lihat progress pengajuan surat Anda
               </p>
-            </div>
+            </Link>
           </div>
         </section>
 

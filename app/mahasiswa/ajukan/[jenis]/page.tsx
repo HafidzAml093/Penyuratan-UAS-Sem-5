@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
-import IzinSakitForm from "@/components/IzinSakitForm";
-import AktifKuliahForm from "@/components/AktifKuliahForm";
-import PeminjamanBarangForm from "@/components/PeminjamanBarangForm";
+import IzinSakitForm from "@/components/forms/IzinSakitForm";
+import AktifKuliahForm from "@/components/forms/AktifKuliahForm";
+import PeminjamanBarangForm from "@/components/forms/PeminjamanBarangForm";
 
 type Props = {
   params: Promise<{

@@ -41,7 +41,7 @@ export default function HomePage() {
           </Link>
 
           <Link
-            href="/admin/dashboard"
+            href="/admin/login"
             className="flex items-center w-full rounded-xl border border-indigo-500 text-indigo-600 px-5 py-4 hover:bg-indigo-50 transition gap-2"
           >
             <ShieldCheckIcon className="h-6 w-6" />

@@ -4,8 +4,29 @@ import {
   DocumentTextIcon,
   FunnelIcon,
 } from "@heroicons/react/24/outline";
+import { supabaseServer } from "@/app/lib/supabase";
+import SuratCard from "@/components/SuratCard";
+import { STATUS } from "@/app/lib/utils/constants";
 
-export default function AdminDashboardPage() {
+export default async function AdminDashboardPage() {
+  const { data: surats, error } = await supabaseServer
+    .from("surat")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Error fetching surat:", error);
+    return <div className="p-8 text-red-600">Gagal memuat data pengajuan</div>;
+  }
+
+  const stats = {
+    total: surats?.length || 0,
+    diproses: surats?.filter((s) => s.status === STATUS.DIPROSES).length || 0,
+    ditinjau: surats?.filter((s) => s.status === "Ditinjau").length || 0,
+    diterima: surats?.filter((s) => s.status === STATUS.DITERIMA).length || 0,
+    ditolak: surats?.filter((s) => s.status === STATUS.DITOLAK).length || 0,
+  };
+
   return (
     <main className="min-h-screen bg-slate-100 px-6 py-10">
       <div className="max-w-6xl mx-auto space-y-8">
@@ -44,25 +65,29 @@ export default function AdminDashboardPage() {
         <section aria-label="Statistik Pengajuan">
           <ul className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4">
             {[
-              { label: "Total Pengajuan", value: 0, color: "text-gray-500" },
+              {
+                label: "Total Pengajuan",
+                value: stats.total,
+                color: "text-gray-500",
+              },
               {
                 label: "Proses",
-                value: 0,
+                value: stats.diproses,
                 color: "border-blue-500 border-t-4 text-blue-600",
               },
               {
                 label: "Ditinjau",
-                value: 0,
+                value: stats.ditinjau,
                 color: "border-yellow-500 border-t-4 text-yellow-600",
               },
               {
                 label: "Diterima",
-                value: 0,
+                value: stats.diterima,
                 color: "border-green-500 border-t-4 text-green-600",
               },
               {
                 label: "Ditolak",
-                value: 0,
+                value: stats.ditolak,
                 color: "border-red-500 border-t-4 text-red-600",
               },
             ].map((item, i) => (
@@ -103,14 +128,21 @@ export default function AdminDashboardPage() {
             </div>
           </header>
 
-          {/* Empty State */}
-          <div className="flex flex-col items-center justify-center py-16 text-center text-gray-500">
-            <div className="w-14 h-14 rounded-full bg-gray-100 flex items-center justify-center mb-4">
-              <DocumentTextIcon className="w-7 h-7 text-gray-400" />
+          {surats && surats.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap6">
+              {surats.map((surat) => (
+                <SuratCard key={surat.id} surat={surat} />
+              ))}
             </div>
-            <p className="font-medium">Tidak Ada Pengajuan</p>
-            <p className="text-sm">Belum ada pengajuan surat yang masuk</p>
-          </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center py-16 text-center text-gray-500">
+              <div className="w-14 h-14 rounded-full bg-gray-100 flex items-center justify-center mb-4">
+                <DocumentTextIcon className="w-7 h-7 text-gray-400" />
+              </div>
+              <p className="font-medium">Tidak Ada Pengajuan</p>
+              <p className="text-sm">Belum ada pengajuan surat yang masuk</p>
+            </div>
+          )}
         </section>
       </div>
     </main>
