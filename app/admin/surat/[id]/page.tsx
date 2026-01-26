@@ -11,6 +11,7 @@ import {
   CalendarIcon,
   InformationCircleIcon,
 } from "@heroicons/react/24/outline";
+import Link from "next/link";
 import ButtonApproveReject from "@/components/ButtonApproveReject";
 
 export default function SuratDetailPage() {
@@ -181,11 +182,24 @@ export default function SuratDetailPage() {
     <main className="min-h-screen bg-slate-50 py-10 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
         {/* Header */}
-        <div className="bg-linear-to-r from-indigo-600 to-purple-600 px-8 py-6 text-white">
-          <h1 className="text-2xl md:text-3xl font-bold">{surat.jenis}</h1>
-          <p className="mt-2 opacity-90">
-            Diajukan pada {new Date(surat.created_at).toLocaleString("id-ID")}
-          </p>
+        <div className="bg-linear-to-r from-indigo-600 to-purple-600 px-8 py-6 text-white flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl md:text-3xl font-bold">{surat.jenis}</h1>
+            <p className="mt-2 opacity-90">
+              Diajukan pada {new Date(surat.created_at).toLocaleString("id-ID")}
+            </p>
+          </div>
+
+          <div>
+            <div>
+              <Link
+                href="/admin/dashboard"
+                className="text-sm border border-white/30 rounded-lg px-4 py-2 hover:bg-white/10 transition"
+              >
+                ← Kembali
+              </Link>
+            </div>
+          </div>
         </div>
 
         {/* Info Utama */}
@@ -197,7 +211,9 @@ export default function SuratDetailPage() {
                 <p className="text-sm text-gray-500 font-medium">
                   Nama Mahasiswa
                 </p>
-                <p className="text-lg font-semibold">{surat.nama}</p>
+                <p className="text-lg text-gray-700  font-semibold">
+                  {surat.nama}
+                </p>
               </div>
             </div>
 
@@ -205,7 +221,9 @@ export default function SuratDetailPage() {
               <DocumentTextIcon className="h-7 w-7 text-indigo-600 mt-1 shrink-0" />
               <div>
                 <p className="text-sm text-gray-500 font-medium">NIM</p>
-                <p className="text-lg font-semibold">{surat.nim}</p>
+                <p className="text-lg text-gray-700  font-semibold">
+                  {surat.nim}
+                </p>
               </div>
             </div>
 
@@ -213,7 +231,9 @@ export default function SuratDetailPage() {
               <EnvelopeIcon className="h-7 w-7 text-indigo-600 mt-1 shrink-0" />
               <div>
                 <p className="text-sm text-gray-500 font-medium">Email</p>
-                <p className="text-lg font-semibold">{surat.email}</p>
+                <p className="text-lg text-gray-700 font-semibold">
+                  {surat.email}
+                </p>
               </div>
             </div>
 
@@ -245,7 +265,9 @@ export default function SuratDetailPage() {
 
           {/* Detail Formulir (JSON) */}
           <div className="border-t pt-8">
-            <h3 className="text-xl font-semibold mb-4">Detail Pengajuan</h3>
+            <h3 className="text-xl font-semibold mb-4 text-gray-500 ">
+              Detail Pengajuan
+            </h3>
             <div className="bg-gray-50 p-6 rounded-xl overflow-auto max-h-96">
               <pre className="text-sm text-gray-800 whitespace-pre-wrap font-mono">
                 {JSON.stringify(surat.data, null, 2)}
@@ -254,7 +276,7 @@ export default function SuratDetailPage() {
           </div>
 
           {/* Tombol Aksi */}
-          {(surat.status === "Diajukan" || surat.status === "Diproses") && (
+          {(surat.status === "Diajukan" || surat.status === "Ditinjau") && (
             <div className="pt-8 border-t flex justify-center gap-6">
               <ButtonApproveReject
                 onApprove={handleApprove}

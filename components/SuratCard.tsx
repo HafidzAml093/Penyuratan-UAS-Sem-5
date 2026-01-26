@@ -1,6 +1,8 @@
 // components/SuratCard.tsx
-import Link from "next/link";
-import { Surat } from "@/app/lib/utils/types"; // pastikan path benar sesuai strukturmu
+"use client";
+
+import { useRouter } from "next/navigation";
+import { Surat } from "@/app/lib/utils/types";
 import { STATUS } from "@/app/lib/utils/constants";
 
 interface SuratCardProps {
@@ -8,16 +10,45 @@ interface SuratCardProps {
 }
 
 export default function SuratCard({ surat }: SuratCardProps) {
-  // Optional: destructuring untuk kode lebih bersih & mudah dibaca
-  const { id, jenis, nama, nim, status, created_at } = surat;
+  const router = useRouter();
 
-  // Tentukan warna status berdasarkan nilai
+  const handleClickDetail = async () => {
+    // Jika status masih "Diajukan", ubah ke "Ditinjau" otomatis
+    if (surat.status === STATUS.DIAJUKAN) {
+      try {
+        const res = await fetch("/api/surat", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id: surat.id,
+            status: "Ditinjau",
+          }),
+        });
+
+        if (!res.ok) throw new Error("Gagal update status");
+
+        // Optimistic update: ubah status di UI dulu
+        surat.status = "Ditinjau";
+      } catch (err) {
+        console.error("Gagal update status otomatis:", err);
+        // Tidak perlu alert, biarkan user tetap masuk detail
+      }
+    }
+
+    // Navigasi ke halaman detail
+    router.push(`/admin/surat/${surat.id}`);
+  };
+
+  const { jenis, nama, nim, status, created_at } = surat;
+
   const statusColor =
     status === STATUS.DITERIMA
       ? "text-green-600"
       : status === STATUS.DITOLAK
         ? "text-red-600"
-        : "text-yellow-600"; // default untuk Diajukan / Diproses / Ditinjau
+        : status === "Ditinjau"
+          ? "text-purple-600"
+          : "text-yellow-600";
 
   return (
     <div className="bg-white rounded-xl shadow p-5 flex flex-col gap-3 hover:shadow-lg transition-shadow">
@@ -45,12 +76,12 @@ export default function SuratCard({ surat }: SuratCardProps) {
         })}
       </p>
 
-      <Link
-        href={`/admin/surat/${id}`}
-        className="text-indigo-600 hover:text-indigo-800 hover:underline text-sm font-medium mt-2 inline-block"
+      <button
+        onClick={handleClickDetail}
+        className="text-indigo-600 hover:text-indigo-800 hover:underline text-sm font-medium mt-2 inline-block text-left"
       >
         Lihat Detail & Ubah Status →
-      </Link>
+      </button>
     </div>
   );
 }

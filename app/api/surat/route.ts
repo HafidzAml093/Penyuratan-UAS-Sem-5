@@ -1,6 +1,32 @@
 import { NextResponse } from "next/server";
 import { supabaseServer } from "@/app/lib/supabase";
 import { sendStatusEmail } from "@/app/lib/email";
+import { STATUS } from "@/app/lib/utils/constants";
+
+export async function GET() {
+  try {
+    const { data: surats, error } = await supabaseServer
+      .from("surat")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Supabase GET error:", error);
+      return NextResponse.json(
+        { error: "Gagal memuat pengajuan" },
+        { status: 500 },
+      );
+    }
+
+    return NextResponse.json(surats || []);
+  } catch (err: unknown) {
+    console.error("GET handler error:", err);
+    return NextResponse.json(
+      { error: "Terjadi kesalahan server" },
+      { status: 500 },
+    );
+  }
+}
 
 export async function POST(req: Request) {
   try {
@@ -108,7 +134,7 @@ export async function POST(req: Request) {
       nama,
       email,
       data,
-      status: "menunggu",
+      status: "Diajukan",
     });
 
     if (error) {
@@ -136,10 +162,17 @@ export async function PUT(request: Request) {
   try {
     const { id, status, reason } = await request.json();
 
+    if (!id || !status) {
+      return NextResponse.json(
+        { error: "ID dan status wajib diisi" },
+        { status: 400 },
+      );
+    }
+
     // Update status & reason
     const { error: updateError } = await supabaseServer
       .from("surat")
-      .update({ status, reason: reason || null })
+      .update({ status })
       .eq("id", id);
 
     if (updateError) {
@@ -148,24 +181,23 @@ export async function PUT(request: Request) {
     }
 
     // Ambil data surat terbaru untuk kirim email
-    const { data: updatedSurat, error: fetchError } = await supabaseServer
-      .from("surat")
-      .select("*")
-      .eq("id", id)
-      .single();
+    if (status === STATUS.DITERIMA || status === STATUS.DITOLAK) {
+      const { data: surat } = await supabaseServer
+        .from("surat")
+        .select("*")
+        .eq("id", id)
+        .single();
 
-    if (fetchError || !updatedSurat) {
-      console.error("Gagal mengambil data surat untuk email:", fetchError);
-      // Tetap lanjut, tapi log error
-    } else {
-      await sendStatusEmail({
-        to: updatedSurat.email,
-        nama: updatedSurat.nama,
-        nim: updatedSurat.nim,
-        jenis: updatedSurat.jenis,
-        status,
-        reason,
-      });
+      if (surat) {
+        await sendStatusEmail({
+          to: surat.email,
+          nama: surat.nama,
+          nim: surat.nim,
+          jenis: surat.jenis,
+          status,
+          reason,
+        });
+      }
     }
 
     return NextResponse.json({ success: true });

@@ -1,7 +1,7 @@
 // Alasan: Enum untuk hindari typo status/jenis. Efisien & scalable.
 export const STATUS = {
   DIAJUKAN: "Diajukan",
-  DIPROSES: "Diproses",
+  DITINJAU: "Ditinjau",
   DITERIMA: "Diterima",
   DITOLAK: "Ditolak",
 } as const;
