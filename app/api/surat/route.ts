@@ -31,10 +31,9 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-
     const { jenis, nim, nama, email, data } = body;
 
-    // Validasi dasar
+    // 1. Validasi dasar
     if (
       !jenis ||
       !nim ||
@@ -49,7 +48,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // ===== Validasi per jenis surat =====
+    // 2. Validasi per jenis surat (kode lama tetap)
     switch (jenis) {
       case "izin-sakit": {
         const { tanggalMulaiSakit, tanggalSelesaiSakit } = data;
@@ -95,16 +94,13 @@ export async function POST(req: Request) {
             { status: 400 },
           );
         }
-
         const invalidItem = items.some((item) => !item.name || item.qty < 1);
-
         if (invalidItem) {
           return NextResponse.json(
             { error: "Data barang tidak valid" },
             { status: 400 },
           );
         }
-
         if (!tanggalPinjam || !tanggalKembali) {
           return NextResponse.json(
             { message: "Tanggal pinjam & kembali wajib diisi" },
@@ -127,8 +123,38 @@ export async function POST(req: Request) {
         );
     }
 
-    // ===== Insert ke database =====
-    const { error } = await supabaseServer.from("surat").insert({
+    // 3. VALIDASI UNIK: Satu NIM hanya boleh punya satu pengajuan aktif per jenis
+    const activeStatuses = ["Diajukan", "Diproses", "Ditinjau"];
+
+    const { data: existing, error: checkError } = await supabaseServer
+      .from("surat")
+      .select("id, status, created_at")
+      .eq("nim", nim)
+      .eq("jenis", jenis)
+      .in("status", activeStatuses)
+      .order("created_at", { ascending: false })
+      .limit(1);
+
+    if (checkError) {
+      console.error("Check existing error:", checkError);
+      return NextResponse.json(
+        { message: "Gagal memeriksa pengajuan sebelumnya" },
+        { status: 500 },
+      );
+    }
+
+    if (existing && existing.length > 0) {
+      const existingSurat = existing[0];
+      return NextResponse.json(
+        {
+          message: `Anda sudah memiliki pengajuan ${jenis} yang masih ${existingSurat.status} (diajukan pada ${new Date(existingSurat.created_at).toLocaleString("id-ID")}). Silakan tunggu sampai selesai atau hubungi admin.`,
+        },
+        { status: 409 }, // Conflict
+      );
+    }
+
+    // 4. Jika lolos semua validasi → insert baru
+    const { error: insertError } = await supabaseServer.from("surat").insert({
       jenis,
       nim,
       nama,
@@ -137,8 +163,8 @@ export async function POST(req: Request) {
       status: "Diajukan",
     });
 
-    if (error) {
-      console.error("Supabase error", error);
+    if (insertError) {
+      console.error("Insert error:", insertError);
       return NextResponse.json(
         { message: "Gagal menyimpan data" },
         { status: 500 },
@@ -150,7 +176,7 @@ export async function POST(req: Request) {
       { status: 201 },
     );
   } catch (err) {
-    console.error("Server error", err);
+    console.error("Server error:", err);
     return NextResponse.json(
       { error: "Terjadi kesalahan server" },
       { status: 500 },
